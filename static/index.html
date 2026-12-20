@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GetCab File Converter</title>
+<meta name="theme-color" content="#0B1F3A">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+:root{--navy:#0B1F3A;--navy2:#16325C;--amber:#FFB400;--bg:#F3F6FB;--ink:#12223B;--mute:#5E6B82;--ok:#14935A;--bad:#C93C3C}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;text-align:center;padding:calc(32px + env(safe-area-inset-top)) 20px 64px}
+header img{width:64px;height:64px;border-radius:16px}
+h1{margin:12px 0 0;font-size:2.6rem;letter-spacing:.5px}h1 span{color:var(--amber)}
+header p{margin:4px 0 0;font-size:.95rem;opacity:.8}
+main{max-width:520px;margin:-40px auto 0;padding:0 16px 32px}
+.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 8px 28px rgba(11,31,58,.12)}
+.pick{display:block;border:2px dashed #B8C4D9;border-radius:16px;padding:36px 16px;text-align:center;cursor:pointer;color:var(--mute)}
+.pick strong{display:block;color:var(--navy);font-size:1.2rem;margin-bottom:4px}
+input[type=file]{display:none}
+.file{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:18px;word-break:break-all}
+.file small{color:var(--mute);white-space:nowrap}
+.file button{background:none;border:0;color:var(--navy2);font-weight:600;cursor:pointer}
+h2{font-size:1rem;margin:0 0 10px;color:var(--mute);font-weight:600}
+.opts{display:flex;gap:10px;margin-bottom:18px}
+.opt{flex:1;padding:14px 0;border:2px solid #D5DDEB;background:#fff;border-radius:14px;font-size:1.05rem;font-weight:700;color:var(--navy);cursor:pointer}
+.opt.on{border-color:var(--amber);background:#FFF6DD}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;background:var(--navy);color:#fff;font-size:1.1rem;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}.btn.go{background:var(--amber);color:var(--navy)}
+.center{text-align:center}.tick{font-size:3rem;color:var(--ok);line-height:1}
+.spin{width:44px;height:44px;margin:6px auto 14px;border:5px solid #E1E7F2;border-top-color:var(--amber);border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.err{background:#FDECEC;color:var(--bad);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:.95rem}
+.link{background:none;border:0;color:var(--navy2);font-weight:600;margin-top:14px;cursor:pointer;font-size:1rem}
+footer{text-align:center;color:var(--mute);font-size:.8rem;margin-top:18px}
+</style></head><body>
+<header><img src="/icon-192.png" alt=""><h1>Get<span>Cab</span></h1><p>Operator Qasim</p></header>
+<main><div class="card">
+ <div id="err" class="err" hidden></div>
+ <div id="s-pick"><label class="pick"><strong>Select File</strong>PDF, Word or Excel · up to 20 MB
+  <input id="f" type="file" accept=".pdf,.docx,.xlsx"></label></div>
+ <div id="s-opts" hidden>
+  <div class="file"><span id="fn"></span><small id="fs"></small><button id="chg">Change</button></div>
+  <h2>Convert to:</h2><div class="opts" id="opts"></div>
+  <button id="go" class="btn go" disabled>Convert File</button></div>
+ <div id="s-busy" class="center" hidden><div class="spin"></div><strong>Converting…</strong>
+  <p style="color:var(--mute);margin:6px 0 0">Large files can take up to a minute. Please keep this page open.</p></div>
+ <div id="s-done" class="center" hidden><div class="tick">✓</div><h3 style="margin:8px 0 18px">Conversion Complete</h3>
+  <a id="dl" class="btn go">Download File</a><button id="again" class="link">Convert another file</button></div>
+</div>
+<footer>Your files are processed privately and deleted immediately.</footer></main>
+<script>
+const $=s=>document.querySelector(s),T={pdf:["docx","xlsx"],docx:["pdf","xlsx"],xlsx:["pdf","docx"]},
+L={pdf:"PDF",docx:"Word",xlsx:"Excel"},MAX=20*1048576;
+let file=null,src=null,target=null,url=null;
+const show=id=>["s-pick","s-opts","s-busy","s-done"].forEach(x=>$("#"+x).hidden=x!==id);
+const err=m=>{$("#err").textContent=m;$("#err").hidden=!m};
+const mb=b=>(b/1048576).toFixed(1)+" MB";
+function reset(){file=src=target=null;if(url)URL.revokeObjectURL(url);url=null;$("#f").value="";err("");show("s-pick")}
+$("#f").onchange=e=>{const f=e.target.files[0];if(!f)return;err("");
+ const x=f.name.split(".").pop().toLowerCase();
+ if(!T[x])return err("Unsupported file. Please choose a PDF, Word (.docx) or Excel (.xlsx) file.");
+ if(f.size>MAX)return err("File is too large. Maximum size is 20 MB.");
+ if(!f.size)return err("This file is empty.");
+ file=f;src=x;target=null;$("#fn").textContent=f.name;$("#fs").textContent=mb(f.size);
+ $("#opts").innerHTML=T[x].map(t=>`<button class="opt" data-t="${t}">${L[t]}</button>`).join("");
+ $("#go").disabled=true;show("s-opts")};
+$("#opts").onclick=e=>{const t=e.target.dataset.t;if(!t)return;target=t;
+ document.querySelectorAll(".opt").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#go").disabled=false};
+$("#chg").onclick=reset;$("#again").onclick=reset;
+$("#go").onclick=async()=>{err("");show("s-busy");
+ try{const fd=new FormData();fd.append("file",file);fd.append("target",target);
+  const r=await fetch("/api/convert",{method:"POST",body:fd});
+  if(!r.ok){let m="Conversion failed. Please try again.";try{m=(await r.json()).detail||m}catch{}throw new Error(m)}
+  const b=await r.blob();url=URL.createObjectURL(b);
+  $("#dl").href=url;$("#dl").download=file.name.replace(/\.[^.]+$/,"")+"."+target;show("s-done")}
+ catch(x){err(x.message==="Failed to fetch"?"Can't reach the server. Check your internet and try again.":x.message);show("s-opts")}};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+</script></body></html>
